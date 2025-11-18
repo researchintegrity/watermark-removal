@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdf-solvent"
+version = "0.2.0"
+description = "Remove 'RETRACTED' watermarks from Academic PDF articles"
+readme = "README.md"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+authors = [
+    {name = "JP. Cardenuto"}
+]
+keywords = ["pdf", "watermark", "removal", "retracted", "academic"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Office/Business",
+    "Topic :: Multimedia :: Graphics",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "pypdf>=4.0.1",
+    "pymupdf>=1.24.0",
+]
+
+[project.urls]
+Repository = "https://github.com/phillipecardenuto/pdf-watermark-removal"
+Issues = "https://github.com/phillipecardenuto/pdf-watermark-removal/issues"
+Documentation = "https://github.com/phillipecardenuto/pdf-watermark-removal/blob/main/README.md"
+
+[project.scripts]
+pdf-solvent = "PDFSolvent.__main__:main"
+
+[tool.setuptools]
+packages = ["PDFSolvent"]
+
+[tool.setuptools.package-data]
+PDFSolvent = ["py.typed"]

@@ -3,9 +3,9 @@
 #  ____/\___/____|\_/ ___|_|\_|  _|   _| ___/_|
 #
 #
-#                                      Version 0.1
+#                                      Version 1.0
 #
-#  JP. Cardenuto <phillipe.cardenuto@ic.unicamp.br>
+#  JP. Cardenuto
 #                                        Jul, 2021
 #
 #  ===============================================
@@ -34,16 +34,14 @@
 #  ===============================================
 
 
-# PYPDF4 and MUPDF has different license usage
+# PYPDF and MUPDF has different license usage
 # If you have interesst of using this software for comercial,
 # make sure to respect their usage license.
 
-# PyPDF4
-from PyPDF4 import PdfFileReader, PdfFileWriter
-from PyPDF4.pdf import ContentStream, PageObject
-from PyPDF4.generic import TextStringObject, NameObject, IndirectObject
-from PyPDF4.utils import b_
-from PyPDF4.utils import PyPdfError
+# pypdf (formerly PyPDF2, replaced PyPDF4)
+from pypdf import PdfReader, PdfWriter, PageObject
+from pypdf.generic import ContentStream, TextStringObject, NameObject, IndirectObject
+from pypdf.errors import PdfReadError
 
 
 # PyMuPDF
@@ -61,7 +59,7 @@ def fix_recursive_IndirectObject(
     if not isinstance(obj, IndirectObject):
         return obj
 
-    obj = obj.getObject()
+    obj = obj.get_object()
 
     for key, val in obj.items():
         obj[key] = fix_recursive_IndirectObject(val)
@@ -69,7 +67,7 @@ def fix_recursive_IndirectObject(
 
 def fig_covers_entiry_page(
     page: PageObject,
-    source: PdfFileReader,
+    source: PdfReader,
     operand: str,
     p_covered: int = 0.95) -> bool:
     """
@@ -83,8 +81,8 @@ def fig_covers_entiry_page(
         p_covered: percentage of accepted coverage of the figure over the page
     """
 
-    page_height = int(page.mediaBox.getHeight())
-    page_width = int(page.mediaBox.getWidth())
+    page_height = int(page.mediabox.height)
+    page_width = int(page.mediabox.width)
 
     wm_operation_blocks, content = find_watermark_stack_block(page, source, [operand], aggressive=1)
     fig_width = 0
@@ -108,7 +106,7 @@ def fig_covers_entiry_page(
 
 def get_page_resources_watermarks(
     page: PageObject,
-    source: PdfFileReader) -> List:
+    source: PdfReader) -> List:
     """
     Return all operands keys from a PDF page Resource that might be
     from a watermark, i.e. named resources /Fm0 and /X0
@@ -119,7 +117,7 @@ def get_page_resources_watermarks(
     if page['/Resources'].get('/XObject') is None:
         return []
 
-    xobject = page['/Resources']['/XObject'].getObject()
+    xobject = page['/Resources']['/XObject'].get_object()
 
     wm_keys = []
     for key in xobject.keys():
@@ -149,7 +147,7 @@ def get_page_resources_watermarks(
     return  wm_keys
 
 def get_GS_watermark_from_pdf(
-    source: PdfFileReader) -> List:
+    source: PdfReader) -> List:
     """
     This function tends to admit a watermark more aggresived by
     looking at the graphic /GS from the ExtGState
@@ -164,8 +162,8 @@ def get_GS_watermark_from_pdf(
     extGstates = []
 
     # Check Gs along the pdf document
-    for page in range(source.getNumPages()):
-        page = source.getPage(page)
+    for page in range(len(source.pages)):
+        page = source.pages[page]
         if not page.get('/Resources'):
             continue
         if not page['/Resources'].get('/ExtGState'):
@@ -181,7 +179,7 @@ def get_GS_watermark_from_pdf(
     return watermarks
 
 def get_operands_watermarks_list(
-    source: PdfFileReader,
+    source: PdfReader,
     aggressive: int):
     """
     According to the user aggresive will, returns the stream operands names
@@ -196,8 +194,8 @@ def get_operands_watermarks_list(
     # Our heuristic is that if the GS appears in more then
     # one page, then it should be considerated as a watermark
     watermarks = get_GS_watermark_from_pdf(source) if aggressive> 1 else []
-    for page in range(source.getNumPages()):
-        page = source.getPage(page)
+    for page in range(len(source.pages)):
+        page = source.pages[page]
         watermarks += get_page_resources_watermarks(page, source)
 
     watermarks = list(set(watermarks))
@@ -225,7 +223,7 @@ def check_blockqQ_has_watermark(
 
 def find_watermark_stack_block(
     page: PageObject,
-    source: PdfFileReader,
+    source: PdfReader,
     watermarks: List,
     aggressive: int) -> Tuple[List, ContentStream]:
     """
@@ -249,7 +247,7 @@ def find_watermark_stack_block(
     Found = False
     index_op = 0
     # Get content objects id
-    content_object = page["/Contents"].getObject()
+    content_object = page["/Contents"].get_object()
     # Retrive contents stream
     content = ContentStream(content_object, source)
 
@@ -269,7 +267,7 @@ def find_watermark_stack_block(
             new_block_indeces.append(index_op)
             new_block_ops.append((operands, operator))
 
-        if operator == b_('q'):
+        if operator == b'q':
             Found = True
             new_block_indeces = [index_op]
             new_block_ops = [(operands, operator)]
@@ -283,12 +281,12 @@ def find_watermark_stack_block(
                         new_block_indeces = []
                         new_block_ops = []
 
-        if operands == b_('BT'):
+        if operands == b'BT':
             Found = False
             new_block_indeces = []
             new_block_ops = []
 
-        if operator == b_('Q') and Found:
+        if operator == b'Q' and Found:
             Found = False
             # If aggressive is more than 3, include even blocks that
             # don't have explicit a watermark operand to be erased
@@ -305,7 +303,7 @@ def find_watermark_stack_block(
 
 def remove_watermark_from_page(
     page: PageObject,
-    source: PdfFileReader,
+    source: PdfReader,
     watermarks: List,
     aggressive: int) -> Tuple[PageObject, ContentStream]:
     """
@@ -353,7 +351,7 @@ def remove_watermark_from_page(
 
 def remove_graphical_watermarks_from_contents(
     page: PageObject,
-    source: PdfFileReader) -> PageObject:
+    source: PdfReader) -> PageObject:
     """
     This is a more aggressive watermark removal function.
     It removes all graphical operator instruction from a page stream
@@ -370,7 +368,7 @@ def remove_graphical_watermarks_from_contents(
         return page
 
     # Get content objects id
-    content_object = page["/Contents"].getObject()
+    content_object = page["/Contents"].get_object()
     # Retrive contents stream
     content = ContentStream(content_object, source)
 
@@ -379,7 +377,7 @@ def remove_graphical_watermarks_from_contents(
 
     # Analyze each operation, keep only the non graphical ones
     for operands, operator in content.operations:
-        if not operator in [b_(i) for i in graph_operators]:
+        if not operator in [i.encode() if isinstance(i, str) else i for i in graph_operators]:
             non_graphical_operations.append((operands, operator))
 
     # update content operations
@@ -411,7 +409,7 @@ def remove_retracted_watermarks_letters(
     for operands, operator in content.operations:
 
         # TJ or Tj flags the occurence of a text term
-        if operator == b_("TJ") or operator == b_('Tj'):
+        if operator == b"TJ" or operator == b'Tj':
             text = operands
 
             if not text:
@@ -513,28 +511,28 @@ def remove_watermarks(
 
     try:
         with open(inputFile, "rb") as f:
-            source = PdfFileReader(f, "rb")
-            output = PdfFileWriter()
+            source = PdfReader(f)
+            output = PdfWriter()
 
             watermarks = get_operands_watermarks_list(source, aggressive)
             watermarks = list(set(watermarks))
 
             #TODO
             # Process the followint FOR in parallel
-            for page in range(source.getNumPages()):
-                page = source.getPage(page)
+            for page in range(len(source.pages)):
+                page = source.pages[page]
                 if aggressive >0:
                     page, content = remove_watermark_from_page(page, source, watermarks, aggressive)
                 if aggressive >1:
                     page = remove_retracted_watermarks_letters(page, content)
                 if aggressive > 2:
                     page = remove_graphical_watermarks_from_contents(page, source)
-                output.addPage(page)
+                output.add_page(page)
 
             with open(outputFile, "wb") as outputStream:
                 output.write(outputStream)
 
-    except PyPdfError:
-        print("PyPDFError trying Pymupdf")
+    except PdfReadError:
+        print("PdfReadError trying Pymupdf")
         fitz_solvent_watermarks(inputFile, outputFile)
 

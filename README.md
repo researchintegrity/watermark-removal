@@ -25,12 +25,12 @@ However, even for the maximum level of aggressivity, the images/photos embedded 
 
 Environment used to run the project:
 
-- Python >= 3.8
-- PyPDF4, PyMuPDF
+- Python >= 3.12
+- pypdf (>= 4.0), PyMuPDF (>= 1.24)
 
 There is a requirements.txt that can help with the environment.
 ``` bash
-$ pip install -f requirements.txt
+$ pip install -r requirements.txt
 ```
 
 ### Usage
@@ -44,41 +44,53 @@ $ python PDFSolvent -i <PDF-input> -o <PDF-output> -m [mode of aggressivity]
 
 ### Docker Version
 
-You can build a docker with the Dockerfile
+#### Quick Start (Recommended)
 
-```
-$ docker build -t pdf-watermark-removal .
-```
-
-OR 
-
-Pull the docker from Dockerhub
-
-```
-$ docker pull phillipecardenuto/pdf-watermark-removal
-$ docker tag phillipecardenuto/pdf-watermark-removal pdf-watermark-removal
+1. **Build the Docker image:**
+```bash
+docker build -t pdf-watermark-removal .
 ```
 
-
-
-Then, run the docker by:
-
-```
-$ docker --rm -v <pdf-input-dirname>:/pdf/ pdf-watermark-removal -i <pdf-input-basename> -o <pdf-output-basename> -m <mode>
-```
-
-After running this command, you should see the output PDF \<pdf-output-basename> in the same directory of the input PDF.
-
-
-
-Example:
-
-```
-docker run -it --rm -v $(realpath test):/pdf/ pdf-watermark-removal -i 10.1371_journal.pone.0003856.pdf -o output.pdf -m 1
+2. **Run the container:**
+```bash
+docker run --rm -v $(pwd):/workspace pdf-watermark-removal \
+  -i /workspace/input.pdf \
+  -o /workspace/output.pdf \
+  -m 2
 ```
 
-​	 
+That's it! Your cleaned PDF will be in the same directory.
 
+#### More Examples
+
+**Mode 1** (Explicit watermark resources only):
+```bash
+docker run --rm -v $(pwd):/workspace pdf-watermark-removal \
+  -i /workspace/article.pdf -o /workspace/output_m1.pdf -m 1
+```
+
+**Mode 2** (Text + repeated graphics - default):
+```bash
+docker run --rm -v $(pwd):/workspace pdf-watermark-removal \
+  -i /workspace/article.pdf -o /workspace/output_m2.pdf -m 2
+```
+
+**Mode 3** (All graphics - most aggressive):
+```bash
+docker run --rm -v $(pwd):/workspace pdf-watermark-removal \
+  -i /workspace/article.pdf -o /workspace/output_m3.pdf -m 3
+```
+
+#### Docker Image Information
+
+- **Image Size**: ~250MB (slim, production-ready)
+- **Python**: 3.12
+- **Base**: `python:3.12-slim` (Debian-based)
+- **Working Directory**: `/workspace`
+
+#### Additional Options
+
+For more detailed Docker documentation, see [DOCKER_USAGE.md](./DOCKER_USAGE.md)
 
 
 ## Cases of Success

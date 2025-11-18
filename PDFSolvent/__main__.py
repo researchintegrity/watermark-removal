@@ -1,7 +1,6 @@
 import argparse
-import re
 
-from PDFSolvent import *
+from PDFSolvent.PDFSolvent import remove_watermarks
 
 parser = argparse.ArgumentParser(prog='PDFSolvent', description="Removes 'RETRACTED' watermarks from Academic PDF articles..", formatter_class=argparse.MetavarTypeHelpFormatter)
 parser.add_argument("--input_pdf","-i", required=True, type=str ,nargs='?',
