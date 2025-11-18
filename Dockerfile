@@ -1,33 +1,38 @@
-# Image From Ubuntu
-FROM ubuntu:18.04
-  
-ENV DEBIAN_FRONTEND=noninteractive
+# Debian-based Python image (slim variant for smaller size)
+# Using pre-built wheels for PyMuPDF instead of Alpine compilation
+FROM python:3.12-slim
 
-RUN apt-get -y update && \
- apt-get -y upgrade && \
- apt-get -y dist-upgrade && \
- apt-get -y autoremove
+# Install runtime dependencies only (no build tools)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    poppler-utils \
+    libfreetype6 \
+    libpng16-16 \
+    libjpeg62-turbo \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install Python3 and required libraries
+# Set environment variables
+ENV LANG=C.UTF-8 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app
 
-RUN apt-get install -y python-dev python-tk python-numpy python3-dev python3-tk python3-numpy libpython3-all-dev python3-pip libpython3-all-dev python3-all && \
- apt-get install -y libzbar0 && \
- apt install -y poppler-utils && pip3 install --upgrade pip
+# Copy requirements and install Python packages
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements.txt
 
-RUN apt-get install -y locales && locale-gen en_US.UTF-8
-ENV LANG='en_US.UTF-8' LANGUAGE='en_US:en' LC_ALL='en_US.UTF-8'
-
+# Set working directory
 WORKDIR /app
 
-# Requirements.txt
-COPY requirements.txt .
+# Copy application
+COPY PDFSolvent /app/PDFSolvent
 
-RUN pip3 install -r requirements.txt
+# Working directory for PDF processing (can be overridden with -v mount)
+WORKDIR /workspace
 
-# Copy App
-COPY PDFSolvent /app
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD python -c "import sys; sys.exit(0)" || exit 1
 
-# Create PDF Workdir
-WORKDIR /pdf
-
-ENTRYPOINT [ "python3", "/app"]
+# Entry point
+ENTRYPOINT ["python", "-m", "PDFSolvent"]
