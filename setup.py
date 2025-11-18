@@ -23,7 +23,7 @@ setup(
     long_description_content_type="text/markdown",
     author="JP. Cardenuto",
     url="https://github.com/phillipecardenuto/pdf-watermark-removal",
-    license="MIT",
+    license="AGL-v3",
     packages=find_packages(),
     python_requires=">=3.12",
     install_requires=requirements,
